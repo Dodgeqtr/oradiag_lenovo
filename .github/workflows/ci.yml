@@ -1,13 +1,26 @@
-name: Sovereign CI Workflow
+name: Configuration repository validation
 on:
   push:
-    branches: [ main, master ]
+    branches: [main]
   pull_request:
-    branches: [ main, master ]
+    branches: [main]
+permissions:
+  contents: read
 jobs:
-  build-and-test:
+  validate-config:
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v4
-    - name: Verify Architecture
-      run: echo "Sovereign Repository Architecture Verified"
+      - uses: actions/checkout@v4
+      - name: Validate manifest and truthful README
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s README.md
+          test -s .env.example
+          grep -Fq 'Configuration-only repository' README.md
+          grep -Fq 'JAWAHARAH_NUCLEUS_URL=' .env.example
+          grep -Fq 'OMNIROUTE_URL=' .env.example
+          if grep -Eq '^(OPENAI_API_KEY|SUPABASE_SERVICE_ROLE_KEY|DATABASE_PASSWORD)=[^[:space:]#]+' .env.example; then
+            echo 'Do not commit real credentials in .env.example' >&2
+            exit 1
+          fi
